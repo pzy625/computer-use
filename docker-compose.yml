@@ -1,0 +1,52 @@
+services:
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    networks:
+      - agent_network
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/backend.Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - MONGO_URL=mongodb://mongo:27017
+      - REDIS_URL=redis://redis:6379/0
+      - AGENT_IMAGE=computer-use-agent:latest
+      - NETWORK_NAME=computer_use_network
+    depends_on:
+      - mongo
+      - redis
+    networks:
+      - agent_network
+
+  mongo:
+    image: mongo:6.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - agent_network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - agent_network
+
+networks:
+  agent_network:
+    name: computer_use_net
+    driver: bridge
+
+volumes:
+  mongo_data:
